@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Verb Shuffle Game — Student Mode</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{--accent:#00796b;--bg:#e0f7fa}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      min-height:100vh;margin:0;background:var(--bg);color:#073;gap:12px;padding:18px}
+    .card{background:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 6px 18px rgba(0,0,0,.08);width:100%;max-width:520px}
+    .score{text-align:center;font-size:1rem;margin-bottom:6px}
+    #verbDisplay{text-align:center;font-size:3.0rem;padding:14px;border-radius:10px;border:2px solid var(--accent);background:#fff;margin:12px 0}
+    #meaningDisplay{text-align:center;color:#004d40;margin-bottom:6px;min-height:2.5em}
+    .buttons{display:flex;gap:12px;justify-content:center;margin:12px 0}
+    button{background:var(--accent);color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;font-size:1rem}
+    button.secondary{background:#555}
+    #rangePrompt{display:grid;gap:8px;align-items:center}
+    #rangePrompt input, #rangePrompt input[type="text"]{padding:8px;border-radius:6px;border:1px solid #ccc;font-size:1rem;width:100%}
+    #rangePrompt .row{display:flex;gap:8px}
+    #completionMessage{display:none;text-align:center;padding:12px;border-radius:10px;border:2px dashed var(--accent);cursor:pointer;margin-top:8px}
+    .small{font-size:.92rem;color:#333}
+    .topbar{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:520px}
+    .linkish{background:transparent;border:0;color:var(--accent);cursor:pointer;text-decoration:underline;padding:6px}
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="small">Verb Shuffle Game</div>
+    <div>
+      <button class="linkish" id="openReport">Open Report (saved students)</button>
+    </div>
+  </div>
+
+  <div class="card" id="setupCard">
+    <div id="rangePrompt">
+      <label class="small">Student name</label>
+      <input id="studentName" type="text" placeholder="Enter student name" />
+      <div class="row">
+        <div style="flex:1">
+          <label class="small">Start (1–545)</label>
+          <input id="startRange" type="number" min="1" max="545" value="1" />
+        </div>
+        <div style="flex:1">
+          <label class="small">End (1–545)</label>
+          <input id="endRange" type="number" min="1" max="545" value="10" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button id="startBtn">Start Game</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="gameCard" style="display:none">
+    <div class="score">✅ Correct: <span id="correctCount">0</span> | ❌ Wrong: <span id="wrongCount">0</span></div>
+    <div id="verbDisplay">—</div>
+    <div id="meaningDisplay"></div>
+
+    <div id="completionMessage" title="Tap to save and restart">🎉 All verbs completed! Tap here to save progress and restart.</div>
+
+    <div class="buttons">
+      <button id="correctBtn">Correct</button>
+      <button id="wrongBtn" class="secondary">Wrong</button>
+    </div>
+
+    <div style="display:flex;justify-content:center;margin-top:6px">
+      <button id="resetBtn" class="secondary">Reset (choose new student/range)</button>
+    </div>
+  </div>
+
+<script>
+/* Verbs and Sindhi meanings */
+const verbs = [
+      	"Jump",
+	"Run",
+	"Walk",
+	"Clap",
+	"Kick",
+	"Dance",
+	"Stand",
+	"Sit",
+	"Stretch",
+	"Hop",
+	"Skip",
+	"Crawl",
+	"Spin",
+	"Bounce",
+	"Wiggle",
+	"Stomp",
+	"March",
+	"Slide",
+	"Lean",
+	"Nod",
+	"Hold",
+	"Carry",
+	"Throw",
+	"Catch",
+	"Push",
+	"Pull",
+	"Lift",
+	"Drop",
+	"Open",
+	"Close",
+	"Point",
+	"Touch",
+	"Press",
+	"Squeeze",
+	"Build",
+	"Cut",
+	"Color",
+	"Draw",
+	"Write",
+	"Paint",
+	"Glue",
+	"Tie",
+	"Untie",
+	"Wave",
+	"Wash",
+	"Wipe",
+	"Stir",
+	"Mix",
+	"Pour",
+	"Feed",
+	"See",
+	"Look",
+	"Watch",
+	"Hear",
+	"Listen",
+	"Smell",
+	"Taste",
+	"Feel",
+	"Think",
+	"Know",
+	"Learn",
+	"Remember",
+	"Forget",
+	"Guess",
+	"Choose",
+	"Want",
+	"Like",
+	"Love",
+	"Hope",
+	"Wish",
+	"Eat",
+	"Drink",
+	"Chew",
+	"Bite",
+	"Sleep",
+	"Wake",
+	"Bath",
+	"Brush",
+	"Comb",
+	"Wear",
+	"Put On",
+	"Take Off",
+	"Play",
+	"Share",
+	"Help",
+	"Clean",
+	"Tidy",
+	"Pack",
+	"Unpack",
+	"Shop",
+	"Buy",
+	"Pay",
+	"Find",
+	"Lose",
+	"Hide",
+	"Seek",
+	"Ask",
+	"Answer",
+	"Tell",
+	"Talk",
+	"Speak",
+	"Say",
+	"Sing",
+	"Read",
+	"Count",
+	"Laugh",
+	"Smile",
+	"Cry",
+	"Shout",
+	"Whisper",
+	"Call",
+	"Wait",
+	"Thank",
+	"Greet",
+	"Hug",
+	"Kiss",
+	"Blink",
+	"Sneeze",
+	"Cough",
+	"Yawn",
+	"Go",
+	"Come",
+	"Leave",
+	"Arrive",
+	"Enter",
+	"Exit",
+	"Follow",
+	"Lead",
+	"Stop",
+	"Start",
+	"Begin",
+	"End",
+	"Finish",
+	"Continue",
+	"Change",
+	"Turn",
+	"Fold",
+	"Fill",
+	"Empty",
+	"Use",
+	"Make",
+	"Do",
+	"Fix",
+	"Break",
+	"Bend",
+	"Stack",
+	"Roll",
+	"Dig",
+	"Pick",
+	"Plant",
+	"Water",
+	"Grow",
+	"Blow",
+	"Fly",
+	"Float",
+	"Sink",
+	"Swim",
+	"Fall",
+	"Rise",
+	"Land",
+	"Knock",
+	"Bang",
+	"Tap",
+	"Scratch",
+	"Tickle",
+	"Rub",
+	"Pat",
+	"Brush",
+	"Button",
+	"Lock",
+	"Unlock",
+	"Plug",
+	"Unplug",
+	"Switch On",
+	"Switch Off",
+	"Type",
+	"Click",
+	"Save",
+	"Delete",
+	"Send",
+	"Receive",
+	"Give",
+	"Take",
+	"Bring",
+	"Borrow",
+	"Lend",
+	"Sell",
+	"Spend",
+	"Save",
+	"Work",
+	"Study",
+	"Teach",
+	"Explain",
+	"Show",
+	"Prove",
+	"Agree",
+	"Disagree",
+	"Allow",
+	"Forbid",
+	"Promise",
+	"Invite",
+	"Join",
+	"Meet",
+	"Introduce",
+	"Celebrate",
+	"Decorate",
+	"Light",
+	"Blow Out",
+	"Cook",
+	"Bake",
+	"Fry",
+	"Boil",
+	"Peel",
+	"Chop",
+	"Grate",
+	"Serve",
+	"Pass",
+	"Order",
+	"Try",
+	"Practice",
+	"Improve",
+	"Win",
+	"Lose",
+	"Race",
+	"Exercise",
+	"Stretch",
+	"Rest",
+	"Dream",
+	"Imagine",
+	"Create",
+	"Invent",
+	"Solve",
+	"Check",
+	"Test",
+	"Measure",
+	"Weigh",
+	"Compare",
+	"Describe",
+	"Name",
+	"Call",
+	"Spell",
+	"Translate",
+	"Mean",
+	"Belong",
+	"Own",
+	"Cost",
+	"Need",
+	"Matter",
+	"Care",
+	"Mind",
+	"Dare",
+	"Offer",
+	"Refuse",
+	"Accept",
+	"Deny",
+	"Admit",
+	"Apologize",
+	"Forgive",
+	"Complain",
+	"Warn",
+	"Scare",
+	"Surprise",
+	"Excuse",
+	"Congratulate",
+	"Comfort",
+	"Support",
+	"Encourage",
+	"Cheer",
+	"Boo",
+	"Marry",
+	"Divorce",
+	"Born",
+	"Die",
+	"Live",
+	"Stay",
+	"Visit",
+	"Travel",
+	"Explore",
+	"Discover",
+	"Climb",
+	"Cross",
+	"Avoid",
+	"Escape",
+	"Protect",
+	"Defend",
+	"Attack",
+	"Destroy",
+	"Repair",
+	"Connect",
+	"Disconnect",
+	"Collect",
+	"Keep",
+	"Store",
+	"Earn",
+	"Become",
+	"Happen",
+	"Step",
+	"Tiptoe",
+	"Flap",
+	"Flex",
+	"Shake",
+	"Shiver",
+	"Tremble",
+	"Kneel",
+	"Bow",
+	"Salute",
+	"Frown",
+	"Grin",
+	"Lick",
+	"Sip",
+	"Swallow",
+	"Breathe",
+	"Sigh",
+	"Grab",
+	"Snatch",
+	"Pinch",
+	"Poke",
+	"Clutch",
+	"Swing",
+	"Twist",
+	"Rip",
+	"Tear",
+	"Crush",
+	"Squash",
+	"Smooth",
+	"Flatten",
+	"Soak",
+	"Drip",
+	"Spill",
+	"Splash",
+	"Spray",
+	"Sprinkle",
+	"Wring",
+	"Shred",
+	"Crumple",
+	"Unfold",
+	"Weave",
+	"Knit",
+	"Notice",
+	"Recognize",
+	"Identify",
+	"Observe",
+	"Sense",
+	"Detect",
+	"Doubt",
+	"Trust",
+	"Believe",
+	"Understand",
+	"Realize",
+	"Suppose",
+	"Wonder",
+	"Admire",
+	"Appreciate",
+	"Respect",
+	"Value",
+	"Prefer",
+	"Deserve",
+	"Miss",
+	"Snore",
+	"Nap",
+	"Doze",
+	"Bathe",
+	"Shower",
+	"Dry",
+	"Moisturize",
+	"Floss",
+	"Rinse",
+	"Spit",
+	"Dress",
+	"Undress",
+	"Hang",
+	"Iron",
+	"Sew",
+	"Mend",
+	"Polish",
+	"Dust",
+	"Sweep",
+	"Mop",
+	"Vacuum",
+	"Scrub",
+	"Organize",
+	"Arrange",
+	"Plan",
+	"Prepare",
+	"Set",
+	"Clear",
+	"Load",
+	"Unload",
+	"Pile",
+	"Retrieve",
+	"Recycle",
+	"Trash",
+	"Whine",
+	"Beg",
+	"Plead",
+	"Insist",
+	"Argue",
+	"Discuss",
+	"Report",
+	"Announce",
+	"Declare",
+	"Mumble",
+	"Mutter",
+	"Stutter",
+	"Recite",
+	"Memorize",
+	"Research",
+	"Calculate",
+	"Add",
+	"Subtract",
+	"Multiply",
+	"Divide",
+	"Dip",
+	"Melt",
+	"Freeze",
+	"Simmer",
+	"Roast",
+	"Grill",
+	"Steam",
+	"Whisk",
+	"Knead",
+	"Slice",
+	"Dice",
+	"Mince",
+	"Core",
+	"Shell",
+	"Jog",
+	"Rush",
+	"Hurry",
+	"Speed",
+	"Zoom",
+	"Drift",
+	"Wander",
+	"Stroll",
+	"Pace",
+	"Chase",
+	"Flee",
+	"Retreat",
+	"Advance",
+	"Approach",
+	"Near",
+	"Overtake",
+	"Circle",
+	"Spot",
+	"Peer",
+	"Glance",
+	"Stare",
+	"Gaze",
+	"Witness",
+	"View",
+	"Scan",
+	"Inspect",
+	"Ignore",
+	"Overhear",
+	"Soothe",
+	"Reassure",
+	"Amuse",
+	"Entertain",
+	"Delight",
+	"Please",
+	"Displease",
+	"Offend",
+	"Tease",
+	"Bully",
+	"Obey",
+	"Disobey",
+	"Behave",
+	"Misbehave",
+	"Cooperate",
+	"Participate",
+	"Volunteer",
+	"Erase",
+	"Sharpen",
+	"Filter",
+	"Spread",
+	"Apply",
+	"Remove",
+	"Adjust",
+	"Attach",
+	"Detach",
+	"Install",
+	"Assemble",
+	"Disassemble",
+	"Operate",
+	"Manage",
+	"Supervise",
+	"Direct",
+	"Employ",
+	"Hire",
+	"Fire",
+	"Resign",
+	"Quit",
+	"Bloom",
+	"Wilt",
+	"Wither",
+	"Rot",
+	"Rust",
+	"Erode",
+	"Flow",
+	"Stream",
+	"Gush",
+	"Drizzle",
+	"Lightning",
+	"Shine",
+	"Glow",
+	"Sparkle",
+	"Twinkle",
+	"Burn",
+	"Smoke",
+	"Extinguish",
+	"Predict",
+	"Anticipate",
+	"Estimate",
+	"Evaluate",
+	"Assess",
+	"Analyze",
+	"Consider",
+	"Decide",
+	"Conclude",
+	"Confirm",
+	"Swear",
+	"Worship",
+	"Meditate",
+	"Concentrate",
+	"Focus",
+	"Weed",
+	"Harvest",
+	"Graze",
+	"Fish",
+	"Trap",
+	"Release",
+	"Capture",
+	"Train",
+	"Compete",
+	"Score",
+	"Bet",
+	"Risk",
+	"Achieve",
+	"Abandon",
+	"Desert",
+	"Surrender",
+	"Resist",
+	"Defeat",
+	"Overcome",
+	"Survive",
+
+    ];
+
+    const meanings = {
+	"Jump": "ٽپو ڏيڻ",
+	"Run": "ڊوڙڻ",
+	"Walk": "هلڻ",
+	"Clap": "تاڙيون وڄائڻ",
+	"Kick": "لات هڻڻ",
+	"Dance": "نچڻ",
+	"Stand": "بيهڻ",
+	"Sit": "ويهڻ",
+	"Stretch": "ڇڪڻ",
+	"Hop": "ٽپو هڻڻ",
+	"Skip": "ٽپ ڏئي هلڻ",
+	"Crawl": "سُرڪڻ",
+	"Spin": "ڦرڻ",
+	"Bounce": "ٽپو ڏيڻ (واپس اچڻ)",
+	"Wiggle": "لڏڻ",
+	"Stomp": "زور سان پير هڻڻ",
+	"March": "جلوس هلڻ",
+	"Slide": "سُرڪڻ",
+	"Lean": "جهڪڻ",
+	"Nod": "مٿي لوڏڻ",
+	"Hold": "پڪڙڻ",
+	"Carry": "کڻڻ",
+	"Throw": "اڇلائڻ",
+	"Catch": "پڪڙڻ",
+	"Push": "ڌڪ ڏيڻ",
+	"Pull": "ڇڪڻ",
+	"Lift": "مٿي کڻڻ",
+	"Drop": "ڪيرائڻ",
+	"Open": "کولڻ",
+	"Close": "بند ڪرڻ",
+	"Point": "اشارو ڪرڻ",
+	"Touch": "ڇهڻ",
+	"Press": "دٻائڻ",
+	"Squeeze": "ڀڃڻ / دٻائڻ",
+	"Build": "ٺاهڻ",
+	"Cut": "ڪٽڻ",
+	"Color": "رنگڻ",
+	"Draw": "تصوير ٺاهڻ",
+	"Write": "لکڻ",
+	"Paint": "رنگ ڪرڻ",
+	"Glue": "گوند لڳائڻ",
+	"Tie": "ٻڌڻ",
+	"Untie": "کولڻ (ڳنڍ وغيره)",
+	"Wave": "هٿ لوڏڻ",
+	"Wash": "ڌوئڻ",
+	"Wipe": "اگهڻ",
+	"Stir": "هلائڻ (چمچ سان)",
+	"Mix": "ملاوٽ ڪرڻ",
+	"Pour": "وهائڻ / وسائڻ",
+	"Feed": "کارائڻ",
+	"See": "ڏسڻ",
+	"Look": "ڏسڻ (ڌيان سان)",
+	"Watch": "مشاهدو ڪرڻ",
+	"Hear": "ٻڌڻ",
+	"Listen": "ڌيان سان ٻڌڻ",
+	"Smell": "سنگهڻ",
+	"Taste": "چکڻ",
+	"Feel": "محسوس ڪرڻ",
+	"Think": "سوچڻ",
+	"Know": "ڄاڻڻ",
+	"Learn": "سکڻ",
+	"Remember": "ياد رکڻ",
+	"Forget": "وسارڻ",
+	"Guess": "اندازو لڳائڻ",
+	"Choose": "چونڊڻ",
+	"Want": "چاهڻ",
+	"Like": "پسند ڪرڻ",
+	"Love": "محبت ڪرڻ",
+	"Hope": "اميد رکڻ",
+	"Wish": "خواهش ڪرڻ",
+	"Eat": "کائڻ",
+	"Drink": "پيئڻ",
+	"Chew": "چٻائڻ",
+	"Bite": "چڪ هڻڻ",
+	"Sleep": "سمهڻ",
+	"Wake": "جاڳڻ",
+	"Bath": "وهنجڻ",
+	"Brush": "برش ڪرڻ (ڏندن لاءِ)",
+	"Comb": "ڦڻي ڏيڻ",
+	"Wear": "پائڻ",
+	"Put On": "پائڻ (ڪپڙا وغيره)",
+	"Take Off": "لاھڻ",
+	"Play": "کيڏڻ",
+	"Share": "ورهائڻ",
+	"Help": "مدد ڪرڻ",
+	"Clean": "صاف ڪرڻ",
+	"Tidy": "ترتيب ڏيڻ",
+	"Pack": "بند ڪرڻ (سامان)",
+	"Unpack": "کولڻ (سامان)",
+	"Shop": "خريداري ڪرڻ",
+	"Buy": "خريدڻ",
+	"Pay": "ادائگي ڪرڻ",
+	"Find": "ڳولڻ",
+	"Lose": "وڃائڻ",
+	"Hide": "لڪائڻ",
+	"Seek": "ڳولڻ (ڪوشش سان)",
+	"Ask": "پڇڻ",
+	"Answer": "جواب ڏيڻ",
+	"Tell": "ٻڌائڻ",
+	"Talk": "ڳالهائڻ",
+	"Speak": "ڳالهائڻ",
+	"Say": "چوڻ",
+	"Sing": "ڳائڻ",
+	"Read": "پڙهڻ",
+	"Count": "ڳڻڻ",
+	"Laugh": "کلڻ",
+	"Smile": "مرڪڻ",
+	"Cry": "روئڻ",
+	"Shout": "چيخڻ",
+	"Whisper": "سرگوشي ڪرڻ",
+	"Call": "سڏڻ",
+	"Wait": "انتظار ڪرڻ",
+	"Thank": "شڪر ڪرڻ",
+	"Greet": "سلام ڪرڻ",
+	"Hug": "ڀاڪر پائڻ",
+	"Kiss": "چمي ڏيڻ",
+	"Blink": "اک ڇنڀڻ",
+	"Sneeze": "ڇينڪ اچڻ",
+	"Cough": "کنگهڻ",
+	"Yawn": "جمائي وٺڻ",
+	"Go": "وڃڻ",
+	"Come": "اچڻ",
+	"Leave": "ڇڏڻ",
+	"Arrive": "پهچڻ",
+	"Enter": "اندر وڃڻ",
+	"Exit": "ٻاهر نڪرڻ",
+	"Follow": "پيروي ڪرڻ",
+	"Lead": "اڳواڻي ڪرڻ",
+	"Stop": "روڪڻ",
+	"Start": "شروع ڪرڻ",
+	"Begin": "شروعات ڪرڻ",
+	"End": "پڄاڻي ڪرڻ",
+	"Finish": "مڪمل ڪرڻ",
+	"Continue": "جاري رکڻ",
+	"Change": "تبديلي آڻڻ",
+	"Turn": "موڙڻ",
+	"Fold": "وڪڙڻ",
+	"Fill": "ڀرڻ",
+	"Empty": "خالي ڪرڻ",
+	"Use": "استعمال ڪرڻ",
+	"Make": "ٺاهڻ",
+	"Do": "ڪرڻ",
+	"Fix": "ٺيڪ ڪرڻ",
+	"Break": "ٽوڙڻ",
+	"Bend": "جهڪائڻ",
+	"Stack": "ڍير ڪرڻ",
+	"Roll": "ڦرڻ / گول ڪرڻ",
+	"Dig": "کوٽڻ",
+	"Pick": "چونڊڻ / کڻڻ",
+	"Plant": "پوکڻ",
+	"Water": "پاڻي ڏيڻ",
+	"Grow": "وڌڻ",
+	"Blow": "ڦوڪڻ",
+	"Fly": "اڏامڻ",
+	"Float": "تري وڃڻ",
+	"Sink": "ٻڏي وڃڻ",
+	"Swim": "ترڻ",
+	"Fall": "ڪري وڃڻ",
+	"Rise": "اڀرڻ",
+	"Land": "لهڻ (هوائي جهاز",
+	"Knock": "در تي ڌڪ ڏيڻ",
+	"Bang": "زور سان ڌڪ ڏيڻ",
+	"Tap": "هلڪو ڌڪ ڏيڻ",
+	"Scratch": "کوٽڻ",
+	"Tickle": "کنگهائڻ",
+	"Rub": "مهٽڻ",
+	"Pat": "ٿڌو ڌڪ ڏيڻ",
+	"Brush": "برش (صاف ڪرڻ لاءِ)",
+	"Button": "بٽڻ لڳائڻ",
+	"Lock": "تالا لڳائڻ",
+	"Unlock": "تالا کولڻ",
+	"Plug": "پلگ لڳائڻ",
+	"Unplug": "پلگ ڪڍڻ",
+	"Switch On": "آن ڪرڻ",
+	"Switch Off": "بند ڪرڻ",
+	"Type": "ٽائيپ ڪرڻ",
+	"Click": "ڪلڪ ڪرڻ",
+	"Save": "محفوظ ڪرڻ",
+	"Delete": "ختم ڪرڻ",
+	"Send": "موڪلڻ",
+	"Receive": "حاصل ڪرڻ",
+	"Give": "ڏيڻ",
+	"Take": "وٺڻ",
+	"Bring": "آڻڻ",
+	"Borrow": "ادھار وٺڻ",
+	"Lend": "ادھار ڏيڻ",
+	"Sell": "وڪڻڻ",
+	"Spend": "خرچ ڪرڻ",
+	"Save": "بچائڻ",
+	"Work": "ڪم ڪرڻ",
+	"Study": "پڙهائي ڪرڻ",
+	"Teach": "پڙهائڻ",
+	"Explain": "وضاحت ڪرڻ",
+	"Show": "ڏيکارڻ",
+	"Prove": "ثابت ڪرڻ",
+	"Agree": "متفق ٿيڻ",
+	"Disagree": "اختلاف ڪرڻ",
+	"Allow": "اجازت ڏيڻ",
+	"Forbid": "منع ڪرڻ",
+	"Promise": "واعدو ڪرڻ",
+	"Invite": "دعوت ڏيڻ",
+	"Join": "ملڻ",
+	"Meet": "گڏ ٿيڻ",
+	"Introduce": "تعارف ڪرڻ",
+	"Celebrate": "جشن ملهائڻ",
+	"Decorate": "سينگارڻ",
+	"Light": "روشني ڪرڻ",
+	"Blow Out": "ڦوڪ ڏئي بند ڪرڻ",
+	"Cook": "پچائڻ",
+	"Bake": "اوون ۾ پچائڻ",
+	"Fry": "تريل ڪرڻ",
+	"Boil": "اُبالڻ",
+	"Peel": "چمڙي لاھڻ",
+	"Chop": "ڪٽڻ",
+	"Grate": "ڪُتڻ",
+	"Serve": "پيش ڪرڻ",
+	"Pass": "ڏيڻ / اڳيان ڪرڻ",
+	"Order": "آرڊر ڏيڻ",
+	"Try": "ڪوشش ڪرڻ",
+	"Practice": "مشق ڪرڻ",
+	"Improve": "بهتر ڪرڻ",
+	"Win": "کٽڻ",
+	"Lose": "هارائڻ",
+	"Race": "ڊوڙ لڳائڻ",
+	"Exercise": "ورزش ڪرڻ",
+	"Stretch": "ڇڪڻ",
+	"Rest": "آرام ڪرڻ",
+	"Dream": "خواب ڏسڻ",
+	"Imagine": "تصور ڪرڻ",
+	"Create": "تخليق ڪرڻ",
+	"Invent": "ايجاد ڪرڻ",
+	"Solve": "حل ڪرڻ",
+	"Check": "جانچڻ",
+	"Test": "پرکڻ",
+	"Measure": "ماپڻ",
+	"Weigh": "وزن ماپڻ",
+	"Compare": "ڀيٽ ڪرڻ",
+	"Describe": "بيان ڪرڻ",
+	"Name": "نالو رکڻ",
+	"Call": "سڏڻ",
+	"Spell": "هجي ڪرڻ",
+	"Translate": "ترجمو ڪرڻ",
+	"Mean": "مطلب هجڻ",
+	"Belong": "واسطو هجڻ",
+	"Own": "مالڪ هجڻ",
+	"Cost": "قيمت هجڻ",
+	"Need": "ضرورت هجڻ",
+	"Matter": "اهم هجڻ",
+	"Care": "خيال رکڻ",
+	"Mind": "پرواه ڪرڻ",
+	"Dare": "همت ڪرڻ",
+	"Offer": "آڇ ڪرڻ",
+	"Refuse": "انڪار ڪرڻ",
+	"Accept": "قبول ڪرڻ",
+	"Deny": "رد ڪرڻ",
+	"Admit": "مڃڻ",
+	"Apologize": "معافي وٺڻ",
+	"Forgive": "معاف ڪرڻ",
+	"Complain": "شڪايت ڪرڻ",
+	"Warn": "خبردار ڪرڻ",
+	"Scare": "ڊڄائڻ",
+	"Surprise": "حيران ڪرڻ",
+	"Excuse": "عذر ڏيڻ",
+	"Congratulate": "مبارڪون ڏيڻ",
+	"Comfort": "تسلي ڏيڻ",
+	"Support": "سهارو ڏيڻ",
+	"Encourage": "همٿائڻ",
+	"Cheer": "خوشي ڏيکارڻ",
+	"Boo": "ناراضگي ڏيکارڻ",
+	"Marry": "شادي ڪرڻ",
+	"Divorce": "طلاق وٺڻ",
+	"Born": "ڄمڻ",
+	"Die": "مرڻ",
+	"Live": "جيئڻ",
+	"Stay": "رهڻ",
+	"Visit": "ملاقات ڪرڻ",
+	"Travel": "سفر ڪرڻ",
+	"Explore": "ڳولا ڪرڻ",
+	"Discover": "دريافت ڪرڻ",
+	"Climb": "چڙهڻ",
+	"Cross": "پار ڪرڻ",
+	"Avoid": "بچڻ",
+	"Escape": "ڀڄي وڃڻ",
+	"Protect": "بچاءُ ڪرڻ",
+	"Defend": "بچاءُ ڪرڻ (حملو کان)",
+	"Attack": "حملو ڪرڻ",
+	"Destroy": "تباهه ڪرڻ",
+	"Repair": "مرمت ڪرڻ",
+	"Connect": "ڳنڍڻ",
+	"Disconnect": "ڌار ڪرڻ",
+	"Collect": "گڏ ڪرڻ",
+	"Keep": "رکڻ",
+	"Store": "محفوظ رکڻ",
+	"Earn": "ڪمائي ڪرڻ",
+	"Become": "بڻجڻ",
+	"Happen": "ٿيڻ",
+	"Step": "قدم رکڻ",
+	"Tiptoe": "آڱرين تي هلڻ",
+	"Flap": "ڦڙڪائڻ",
+	"Flex": "موڙڻ/ويڙهڻ",
+	"Shake": "لوڏڻ",
+	"Shiver": "ٿڌ کان ڪانڊارڻ",
+	"Tremble": "ڏڪڻ",
+	"Kneel": "گوڏن تي ويهڻ",
+	"Bow": "جهڪڻ",
+	"Salute": "سلام ڪرڻ",
+	"Frown": "ڀرون چڙهائڻ",
+	"Grin": "ڏند ڏيکاري مرڪڻ",
+	"Lick": "چاٽڻ",
+	"Sip": "ڦڙو ڦڙو پيئڻ",
+	"Swallow": "نگلڻ",
+	"Breathe": "ساهه کڻڻ",
+	"Sigh": "آه ڀرڻ",
+	"Grab": "جهٽ سان وٺڻ",
+	"Snatch": "ڇنڻ",
+	"Pinch": "چڪ ڏيڻ",
+	"Poke": "چٻڻ/ٿڪ ڏيڻ",
+	"Clutch": "ڀيٽڻ",
+	"Swing": "جهولڻ",
+	"Twist": "وڪوڙڻ",
+	"Rip": "ڦاڙڻ",
+	"Tear": "ٽوڙڻ/ڦاڙڻ",
+	"Crush": "چيڀاٽڻ",
+	"Squash": "دٻائڻ",
+	"Smooth": "هموار ڪرڻ",
+	"Flatten": "سڌو ڪرڻ",
+	"Soak": "ڀڄائڻ",
+	"Drip": "ٽمڪڻ",
+	"Spill": "وڇائڻ",
+	"Splash": "ڇنڪڻ",
+	"Spray": "ڇٽڻ",
+	"Sprinkle": "ڇٽڪڻ",
+	"Wring": "نچوڙڻ",
+	"Shred": "ٽڪرا ٽڪرا ڪرڻ",
+	"Crumple": "ڀڃڻ/چُڪڻ",
+	"Unfold": "کولڻ",
+	"Weave": "ويڻڻ",
+	"Knit": "ٻانڌڻ",
+	"Notice": "ڌيان ڏيڻ",
+	"Recognize": "سڃاڻڻ",
+	"Identify": "سڃاڻپ ڪرڻ",
+	"Observe": "مشاهدو ڪرڻ",
+	"Sense": "محسوس ڪرڻ",
+	"Detect": "ڳولڻ/سڃاڻڻ",
+	"Doubt": "شڪ ڪرڻ",
+	"Trust": "ڀروسو ڪرڻ",
+	"Believe": "يقين ڪرڻ",
+	"Understand": "سمجهڻ",
+	"Realize": "خبر پوڻ",
+	"Suppose": "فرض ڪرڻ",
+	"Wonder": "حيران ٿيڻ",
+	"Admire": "ساراهڻ",
+	"Appreciate": "قدر ڪرڻ",
+	"Respect": "عزت ڏيڻ",
+	"Value": "اهميت ڏيڻ",
+	"Prefer": "ترجيح ڏيڻ",
+	"Deserve": "لائق هجڻ",
+	"Miss": "ياد ڪرڻ",
+	"Snore": "گهورا ڪرڻ",
+	"Nap": "ننڊ ڪرڻ",
+	"Doze": "اونگه ڪرڻ",
+	"Bathe": "وهنجڻ",
+	"Shower": "شاور وٺڻ",
+	"Dry": "سڪائڻ",
+	"Moisturize": "نرم ڪرڻ",
+	"Floss": "ڏندن جي صفائي ڪرڻ",
+	"Rinse": "ڌوئڻ/ چڱيءَ طرح",
+	"Spit": "ٿڪڻ",
+	"Dress": "ڪپڙا پائڻ",
+	"Undress": "ڪپڙا لاٿڻ",
+	"Hang": "ٽنگڻ",
+	"Iron": "استري ڪرڻ",
+	"Sew": "سلائي ڪرڻ",
+	"Mend": "مرمت ڪرڻ",
+	"Polish": "چمڪائڻ",
+	"Dust": "مٽي صاف ڪرڻ",
+	"Sweep": "وڪوڙڻ",
+	"Mop": "پوچو ڏيڻ",
+	"Vacuum": "وڪيومسان صاف ",
+	"Scrub": "گهسڻ",
+	"Organize": "ترتيب ڏيڻ",
+	"Arrange": "سيٽ ڪرڻ",
+	"Plan": "منصوبو ٺاهڻ",
+	"Prepare": "تيار ڪرڻ",
+	"Set": "رکڻ/سيٽ ڪرڻ",
+	"Clear": "صاف ڪرڻ",
+	"Load": "ڀرڻ",
+	"Unload": "خالي ڪرڻ",
+	"Pile": "ڍير لڳائڻ",
+	"Retrieve": "واپس وٺڻ",
+	"Recycle": "ٻيهر استعمال ڪرڻ",
+	"Trash": "ڪچرو اڇلائڻ",
+	"Whine": "رڙيون ڪرڻ",
+	"Beg": "ڀيڻ ڪرڻ",
+	"Plead": "عرض ڪرڻ",
+	"Insist": "زور ڏيڻ",
+	"Argue": "بحث ڪرڻ",
+	"Discuss": "ڳالهه ٻولهه ڪرڻ",
+	"Report": "رپورٽ ڏيڻ",
+	"Announce": "اعلان ڪرڻ",
+	"Declare": "ظاهر ڪرڻ",
+	"Mumble": "گڙٻڙ ڳالهائڻ",
+	"Mutter": "وسوسو ڪرڻ",
+	"Stutter": "لکڻڪ ڳالهائڻ",
+	"Recite": "پڙهڻ/ورجائڻ",
+	"Memorize": "ياد ڪرڻ",
+	"Research": "تحقيق ڪرڻ",
+	"Calculate": "حساب ڪرڻ",
+	"Add": "جمع ڪرڻ",
+	"Subtract": "گھٽائڻ",
+	"Multiply": "ضرب ڏيڻ",
+	"Divide": "ورهائڻ",
+	"Dip": "ٻوڙڻ",
+	"Melt": "ڳرڻ",
+	"Freeze": "منجمد ڪرڻ",
+	"Simmer": "آهستي اُبالڻ",
+	"Roast": "روسٽ ڪرڻ",
+	"Grill": "گرل ڪرڻ",
+	"Steam": "ٻاڦ سان پچائڻ",
+	"Whisk": "ڦٽائڻ",
+	"Knead": "ڳوهنڻ",
+	"Slice": "ٽڪرا ڪرڻ",
+	"Dice": "ننڍڙا ٽڪرا ڪرڻ",
+	"Mince": "بارڪ ڪٽڻ",
+	"Core": "ڳڙ ڪڍڻ",
+	"Shell": "ڇلڪ ڪڍڻ",
+	"Jog": "هلڪو ڊوڙڻ",
+	"Rush": "جلدي ڪرڻ",
+	"Hurry": "تڪڙ ڪرڻ",
+	"Speed": "تيزي ڪرڻ",
+	"Zoom": "تيزي سان هلڻ",
+	"Drift": "وهڻ/هٽڻ",
+	"Wander": "گهمڻ/ڀٽڪڻ",
+	"Stroll": "آرام سان هلڻ",
+	"Pace": "رفتار سان هلڻ",
+	"Chase": "پٺيان ڊوڙڻ",
+	"Flee": "ڀڄڻ",
+	"Retreat": "پوئتي هٽڻ",
+	"Advance": "اڳتي وڌڻ",
+	"Approach": "ويجهو وڃڻ",
+	"Near": "ويجهو ٿيڻ",
+	"Overtake": "اڳتي نڪرڻ",
+	"Circle": "گول گھمڻ",
+	"Spot": "ڏسڻ/سڃاڻڻ",
+	"Peer": "غور سان ڏسڻ",
+	"Glance": "هڪ نظر وجهڻ",
+	"Stare": "ٽڪ ٽڪ ڏسڻ",
+	"Gaze": "غور سان ڏسڻ",
+	"Witness": "شاهدي ڏيڻ",
+	"View": "ڏسڻ",
+	"Scan": "اسڪين ڪرڻ",
+	"Inspect": "جاچ ڪرڻ",
+	"Ignore": "نظرانداز ڪرڻ",
+	"Overhear": "اڻڄاڻائي سان ٻڌڻ",
+	"Soothe": "تسلي ڏيڻ",
+	"Reassure": "خاطري ڪرائڻ",
+	"Amuse": "وندرائڻ",
+	"Entertain": "تفريح ڏيڻ",
+	"Delight": "خوشي ڏيڻ",
+	"Please": "خوش ڪرڻ",
+	"Displease": "ناراض ڪرڻ",
+	"Offend": "دل ڏکائڻ",
+	"Tease": "چڙائڻ",
+	"Bully": "ستائڻ",
+	"Obey": "حڪم مڃڻ",
+	"Disobey": "حڪم نه مڃڻ",
+	"Behave": "سٺو رويو رکڻ",
+	"Misbehave": "خراب رويو رکڻ",
+	"Cooperate": "سهڪار ڪرڻ",
+	"Participate": "حصو وٺڻ",
+	"Volunteer": "رضاڪاراڻو ڪم ڪرڻ",
+	"Erase": "مٽائڻ",
+	"Sharpen": "تيز ڪرڻ",
+	"Filter": "فلٽر ڪرڻ",
+	"Spread": "وڇائڻ",
+	"Apply": "لڳائڻ",
+	"Remove": "هٽائڻ",
+	"Adjust": "ترتيب ڏيڻ",
+	"Attach": "ڳنڍڻ",
+	"Detach": "ڌار ڪرڻ",
+	"Install": "لڳائڻ",
+	"Assemble": "گڏ ڪرڻ",
+	"Disassemble": "الڳ ڪرڻ",
+	"Operate": "هلائڻ",
+	"Manage": "سنڀالڻ",
+	"Supervise": "نگراني ڪرڻ",
+	"Direct": "هدايت ڏيڻ",
+	"Employ": "نوڪري تي رکڻ",
+	"Hire": "ڀرتي ڪرڻ",
+	"Fire": "نوڪري مان ڪڍڻ",
+	"Resign": "استعيفيٰ ڏيڻ",
+	"Quit": "ڇڏي ڏيڻ",
+	"Bloom": "گل کِلڻ",
+	"Wilt": "مرجھائجي وڃڻ",
+	"Wither": "سڪي وڃڻ",
+	"Rot": "ڳري وڃڻ",
+	"Rust": "زنگ لڳڻ",
+	"Erode": "ختم ٿيڻ/کُهڻ",
+	"Flow": "وهڻ",
+	"Stream": "وهڪرو ٿيڻ",
+	"Gush": "تيزي سان وهڻ",
+	"Drizzle": "هلڪي مينهن وسڻ",
+	"Lightning": "وڄڻ",
+	"Shine": "چمڪڻ",
+	"Glow": "روشني ڪرڻ",
+	"Sparkle": "چمڪڻ",
+	"Twinkle": "ٽمٽماڻ",
+	"Burn": "ساڙڻ",
+	"Smoke": "ڌوپ ٿيڻ",
+	"Extinguish": "وسائڻ",
+	"Predict": "اڳڪٿي ڪرڻ",
+	"Anticipate": "اميد رکڻ",
+	"Estimate": "اندازو لڳائڻ",
+	"Evaluate": "جائزو وٺڻ",
+	"Assess": "جانچڻ",
+	"Analyze": "تجزيو ڪرڻ",
+	"Consider": "غور ڪرڻ",
+	"Decide": "فيصلو ڪرڻ",
+	"Conclude": "نتيجو ڪڍڻ",
+	"Confirm": "تصديق ڪرڻ",
+	"Swear": "قسم کڻڻ",
+	"Worship": "عبادت ڪرڻ",
+	"Meditate": "ڌيان ڪرڻ",
+	"Concentrate": "ڌيان ڏيڻ",
+	"Focus": "ڌيان مرڪوز ڪرڻ",
+	"Weed": "جڙي ٻوٽيون ڪڍڻ",
+	"Harvest": "فصل ڪٽڻ",
+	"Graze": "چارڻ",
+	"Fish": "مڇي مارڻ",
+	"Trap": "ڦاسائڻ",
+	"Release": "آزاد ڪرڻ",
+	"Capture": "پڪڙڻ",
+	"Train": "تربيت ڏيڻ",
+	"Compete": "مقابلو ڪرڻ",
+	"Score": "اسکور ڪرڻ",
+	"Bet": "شرط لڳائڻ",
+	"Risk": "خطرو وٺڻ",
+	"Achieve": "حاصل ڪرڻ",
+	"Abandon": "ڇڏي ڏيڻ",
+	"Desert": "ڇڏي وڃڻ",
+	"Surrender": "هٿيار وجھڻ",
+	"Resist": "مزاحمت ڪرڻ",
+	"Defeat": "شڪست ڏيڻ",
+	"Overcome": "قابو پائڻ",
+	"Survive": "بچي وڃڻ",
+    };
+
+/* Storage key used to keep cumulative student records in localStorage */
+const STORAGE_KEY = 'verb_shuffle_students_v1';
+
+/* UI elements */
+const setupCard = document.getElementById('setupCard');
+const gameCard = document.getElementById('gameCard');
+const startBtn = document.getElementById('startBtn');
+const studentNameInput = document.getElementById('studentName');
+const startRangeInput = document.getElementById('startRange');
+const endRangeInput = document.getElementById('endRange');
+const verbDisplay = document.getElementById('verbDisplay');
+const meaningDisplay = document.getElementById('meaningDisplay');
+const correctBtn = document.getElementById('correctBtn');
+const wrongBtn = document.getElementById('wrongBtn');
+const resetBtn = document.getElementById('resetBtn');
+const completionMessage = document.getElementById('completionMessage');
+const correctCountEl = document.getElementById('correctCount');
+const wrongCountEl = document.getElementById('wrongCount');
+const openReportBtn = document.getElementById('openReport');
+
+/* Game state */
+let selectedList = [];
+let shuffled = [];
+let index = 0;
+let correct = 0;
+let wrong = 0;
+let currentStudent = '';
+let rangeInfo = '';
+
+/* Utilities for storage */
+function readRecords(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){
+    return [];
+  }
+}
+function saveRecord(rec){
+  const list = readRecords();
+  list.push(rec);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+/* Start game with chosen student and range */
+startBtn.addEventListener('click', ()=>{
+  const name = studentNameInput.value.trim();
+  const start = parseInt(startRangeInput.value,10);
+  const end = parseInt(endRangeInput.value,10);
+
+  if(!name){
+    alert('Enter student name');
+    return;
+  }
+  if(Number.isNaN(start) || Number.isNaN(end) || start<1 || end>verbs.length || start> end){
+    alert('Enter valid range between 1 and ' + verbs.length);
+    return;
+  }
+
+  currentStudent = name;
+  rangeInfo = `${start}-${end}`;
+  selectedList = verbs.slice(start-1, end);
+  shuffled = selectedList.slice().sort(()=>Math.random()-0.5);
+  index = 0; correct = 0; wrong = 0;
+  correctCountEl.textContent = correct;
+  wrongCountEl.textContent = wrong;
+  setupCard.style.display = 'none';
+  gameCard.style.display = 'block';
+  completionMessage.style.display = 'none';
+  showNextVerb();
+});
+
+/* Show current verb or completion */
+function showNextVerb(){
+  if(index >= shuffled.length){
+    verbDisplay.textContent = '';
+    meaningDisplay.textContent = '';
+    completionMessage.style.display = 'block';
+    return;
+  }
+  const v = shuffled[index];
+  verbDisplay.textContent = v;
+  meaningDisplay.textContent = meanings[v] || '';
+}
+
+/* Buttons */
+correctBtn.addEventListener('click', ()=>{
+  if(index >= shuffled.length) return;
+  correct++;
+  correctCountEl.textContent = correct;
+  index++;
+  showNextVerb();
+});
+wrongBtn.addEventListener('click', ()=>{
+  if(index >= shuffled.length) return;
+  wrong++;
+  wrongCountEl.textContent = wrong;
+  index++;
+  showNextVerb();
+});
+resetBtn.addEventListener('click', ()=>{
+  /* Reset to setup to choose another student or range without saving */
+  setupCard.style.display = 'block';
+  gameCard.style.display = 'none';
+  studentNameInput.value = '';
+});
+
+/* When completion message tapped: save record and open report page in new tab */
+completionMessage.addEventListener('click', ()=>{
+  const rec = {
+    name: currentStudent,
+    date: new Date().toISOString(),
+    range: rangeInfo,
+    total: shuffled.length,
+    correct: correct,
+    wrong: wrong
+  };
+  saveRecord(rec);
+  openReportTab();
+  /* prepare next round: reshuffle same selection and reset scores */
+  shuffled = selectedList.slice().sort(()=>Math.random()-0.5);
+  index = 0; correct = 0; wrong = 0;
+  correctCountEl.textContent = correct;
+  wrongCountEl.textContent = wrong;
+  completionMessage.style.display = 'none';
+  showNextVerb();
+});
+
+/* Report window (new tab) builder: reads localStorage and writes a simple HTML table */
+function buildReportHtml(records){
+  /* Basic, safe HTML string */
+  const rows = records.map(r=>{
+    const d = new Date(r.date);
+    const dateStr = d.toLocaleString();
+    return `<tr>
+      <td>${escapeHtml(r.name)}</td>
+      <td>${escapeHtml(r.range)}</td>
+      <td style="text-align:center">${r.total}</td>
+      <td style="text-align:center">${r.correct}</td>
+      <td style="text-align:center">${r.wrong}</td>
+      <td>${escapeHtml(dateStr)}</td>
+    </tr>`;
+  }).join('');
+  return `<!doctype html>
+  <html><head><meta charset="utf-8"><title>Student Progress Report</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;padding:18px;background:#f7f7f7}
+    table{border-collapse:collapse;width:100%;max-width:900px;margin:auto;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.06)}
+    th,td{border:1px solid #e6e6e6;padding:8px 10px;text-align:left}
+    th{background:#f0f0f0}
+    caption{font-size:1.1rem;padding:10px;font-weight:600}
+    .actions{display:flex;gap:8px;justify-content:center;margin:12px}
+    button{padding:8px 12px;border-radius:6px;border:0;background:#00796b;color:#fff;cursor:pointer}
+  </style>
+  </head><body>
+    <table>
+      <caption>Saved Student Progress</caption>
+      <thead><tr><th>Student</th><th>Range</th><th>Total</th><th>Correct</th><th>Wrong</th><th>Saved At</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="actions">
+      <button id="downloadCsv">Download CSV</button>
+      <button id="clearAll">Clear All Records</button>
+    </div>
+    <script>
+      const records = ${JSON.stringify(records)};
+      function csvEscape(v){ if(v==null) return ''; return (''+v).replace(/"/g,'""'); }
+      function toCsv(){
+        const hdr = ['Student','Range','Total','Correct','Wrong','SavedAt'];
+        const lines = [hdr.join(',')];
+        for(const r of records){
+          lines.push('"' + csvEscape(r.name) + '","' + csvEscape(r.range) + '","' + r.total + '","' + r.correct + '","' + r.wrong + '","' + csvEscape(r.date) + '"');
+        }
+        return lines.join('\\n');
+      }
+      document.getElementById('downloadCsv').addEventListener('click', ()=>{
+        const csv = toCsv();
+        const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'verb_shuffle_progress.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+      document.getElementById('clearAll').addEventListener('click', ()=>{
+        if(!confirm('Clear all saved records?')) return;
+        try{ localStorage.removeItem('${STORAGE_KEY}'); alert('Cleared'); location.reload(); }catch(e){ alert('Could not clear'); }
+      });
+    <\/script>
+  </body></html>`;
+}
+
+/* Escape helper for report */
+function escapeHtml(s){
+  if(!s) return '';
+  return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+}
+
+/* Open report tab from current storage */
+function openReportTab(){
+  const records = readRecords();
+  const html = buildReportHtml(records);
+  const win = window.open('', '_blank');
+  if(!win){
+    alert('Pop-up blocked. Please allow pop-ups to open the report.');
+    return;
+  }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+}
+
+/* Button to open report without saving */
+openReportBtn.addEventListener('click', openReportTab);
+
+/* Keyboard shortcuts: disable accidental space or touch progression — only use buttons */
+document.addEventListener('keydown', e=>{
+  /* allow Enter to mark Correct to speed up, and Backspace to mark Wrong if focused isn't input */
+  if(document.activeElement && (document.activeElement.tagName==='INPUT' || document.activeElement.tagName==='TEXTAREA')) return;
+  if(e.key === 'Enter'){ e.preventDefault(); correctBtn.click(); }
+  if(e.key === 'Backspace'){ e.preventDefault(); wrongBtn.click(); }
+});
+
+/* On load: if there are saved records, keep button enabled; nothing else required */
+</script>
+</body>
+</html>
